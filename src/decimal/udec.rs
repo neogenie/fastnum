@@ -791,7 +791,15 @@ impl<const N: usize> UnsignedDecimal<N> {
     #[inline]
     pub const fn sub(self, rhs: Self) -> Self {
         let res = self.0.sub(rhs.0);
-        Self::from_signed(res)
+        if res.is_negative() {
+            if res.is_zero() && self.0.eq(&rhs.0) {
+                Self::new(res.set_sign(Sign::Plus))
+            } else {
+                Self::from_signed(res)
+            }
+        } else {
+            Self::new(res)
+        }
     }
 
     /// Calculates `self` × `rhs`.

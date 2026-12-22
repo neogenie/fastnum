@@ -204,6 +204,16 @@ macro_rules! test_impl {
         super::test_impl!(UNSIGNED:: 128, $dec, $D);
     };
     (UNSIGNED:: 128, $dec: ident, $D: ident) => {
+        #[test]
+        fn test_floor_zero_subtraction() {
+            use fastnum::decimal::{Context, RoundingMode};
+
+            let floor = Context::default().with_rounding_mode(RoundingMode::Floor);
+            let zero = $D::from_str("1", floor).unwrap() - $D::from_str("1", floor).unwrap();
+            assert!(zero.is_zero());
+            assert!(!zero.to_signed().is_negative());
+        }
+
         #[rstest(::trace)]
         #[case($dec!(0), $dec!(2))]
         #[case($dec!(0.003), $dec!(0.3))]
