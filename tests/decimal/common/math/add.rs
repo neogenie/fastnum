@@ -202,6 +202,23 @@ macro_rules! test_impl {
         super::test_impl!(SIGNED:: 128, $dec, $D);
     };
     (SIGNED:: 128, $dec: ident, $D: ident) => {
+        #[test]
+        fn test_floor_zero_sum() {
+            use fastnum::decimal::{Context, RoundingMode};
+
+            let floor = Context::default().with_rounding_mode(RoundingMode::Floor);
+            let parse = |value: &str| $D::from_str(value, floor).unwrap();
+
+            for (actual, expected) in [
+                (parse("-0") + parse("0E-19"), "-0E-19"),
+                (parse("1") + parse("-1"), "-0"),
+                (parse("1").mul_add(parse("-0"), parse("0E-19")), "-0E-19"),
+            ] {
+                assert_eq!(actual.to_string(), expected);
+                assert!(actual.is_negative());
+            }
+        }
+
         #[rstest(::trace)]
         #[case($dec!(-0), $dec!(-0), $dec!(-0))]
         #[case($dec!(-0), $dec!(0), $dec!(0))]

@@ -8,7 +8,7 @@ use crate::{
             scale::{extend_scale_to, rescale},
             utils,
         },
-        Decimal,
+        Decimal, RoundingMode, Sign,
     },
 };
 
@@ -45,7 +45,7 @@ pub(crate) const fn sub_abs<const N: usize>(mut lhs: D<N>, mut rhs: D<N>) -> D<N
     }
 
     if rhs.is_zero() {
-        return extend_scale_to(lhs, rhs.cb.get_scale()).compound(&rhs);
+        return floor_zero(extend_scale_to(lhs, rhs.cb.get_scale()).compound(&rhs));
     }
 
     if lhs.is_zero() {
@@ -80,6 +80,14 @@ pub(crate) const fn sub_abs<const N: usize>(mut lhs: D<N>, mut rhs: D<N>) -> D<N
 }
 
 #[inline(always)]
+const fn floor_zero<const N: usize>(mut result: D<N>) -> D<N> {
+    if result.is_zero() && matches!(result.cb.get_rounding_mode(), RoundingMode::Floor) {
+        result.cb.set_sign(Sign::Minus);
+    }
+    result
+}
+
+#[inline(always)]
 const fn sub_aligned<const N: usize>(mut lhs: D<N>, mut rhs: D<N>) -> D<N> {
     debug_assert!(lhs.cb.get_scale() == rhs.cb.get_scale());
 
@@ -92,7 +100,7 @@ const fn sub_aligned<const N: usize>(mut lhs: D<N>, mut rhs: D<N>) -> D<N> {
         Ordering::Equal => {
             lhs.digits = UInt::ZERO;
             utils::sub_extra_precision(&mut lhs, &rhs);
-            lhs.compound(&rhs)
+            floor_zero(lhs.compound(&rhs))
         }
         Ordering::Greater => {
             lhs.digits = lhs.digits.strict_sub(rhs.digits);
